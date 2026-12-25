@@ -1,0 +1,2 @@
+tests/reports/no-return.sps:6:3: FAIL in a body that ends the process after a failed check
+  case 2 failed; CHECK_SEED=1 CHECK_CASE=2 runs it alone
