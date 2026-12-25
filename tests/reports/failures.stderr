@@ -1,9 +1,9 @@
 tests/reports/failures.sps:22:3: FAIL in undo gives back each earlier text
-  case 2 failed at tests/reports/failures.sps:32:17; CHECK_SEED=1 CHECK_CASE=2 runs it alone
-  shortest of 91 runs:
+  case 4 failed at tests/reports/failures.sps:32:17; CHECK_SEED=1 CHECK_CASE=4 runs it alone
+  shortest of 90 runs:
     (insert 0 "aaa")
     (undo)
-tests/reports/failures.sps:32:17: FAIL in undo gives back each earlier text > case 2
+tests/reports/failures.sps:32:17: FAIL in undo gives back each earlier text > case 4
   expression: (editor-text e)
   expected: ""
     actual: "a"
@@ -33,13 +33,13 @@ tests/reports/failures.sps:51:3: FAIL in a body that returns #f
 tests/reports/failures.sps:51:3: FAIL in a body that returns #f > case 2
   the body returned #f
 tests/reports/failures.sps:55:3: FAIL in always returns #f
-  case 7 failed at tests/reports/failures.sps:59:9; CHECK_SEED=1 CHECK_CASE=7 runs it alone
-  shortest of 324 runs:
+  case 12 failed at tests/reports/failures.sps:59:9; CHECK_SEED=1 CHECK_CASE=12 runs it alone
+  shortest of 321 runs:
     (add 3)
     (add 9)
     (add 9)
     (add 9)
-tests/reports/failures.sps:59:9: FAIL in always returns #f > case 7
+tests/reports/failures.sps:59:9: FAIL in always returns #f > case 12
   always returned #f
 tests/reports/failures.sps:62:3: FAIL in nothing drawn
   case 1 failed at tests/reports/failures.sps:62:22; CHECK_SEED=1 CHECK_CASE=1 runs it alone
@@ -53,10 +53,10 @@ tests/reports/failures.sps:65:3: FAIL in cleanup
 tests/reports/failures.sps:66:42: ERROR in cleanup > case 8
   raised: Exception in clean: left open
 tests/reports/failures.sps:69:3: FAIL in a generator that raises in the arguments of a step
-  case 2 failed at tests/reports/failures.sps:69:3; CHECK_SEED=1 CHECK_CASE=2 runs it alone
-  shortest of 15 runs:
+  case 4 failed at tests/reports/failures.sps:69:3; CHECK_SEED=1 CHECK_CASE=4 runs it alone
+  shortest of 18 runs:
     (pick 3
-tests/reports/failures.sps:69:3: ERROR in a generator that raises in the arguments of a step > case 2
+tests/reports/failures.sps:69:3: ERROR in a generator that raises in the arguments of a step > case 4
   raised: Exception in pick: none left
 tests/reports/failures.sps:76:3: FAIL in a wrong use of the library
   case 1 failed at tests/reports/failures.sps:77:22; CHECK_SEED=1 CHECK_CASE=1 runs it alone

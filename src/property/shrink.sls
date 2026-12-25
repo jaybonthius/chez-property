@@ -21,12 +21,20 @@
         (f i (vector-ref (spans s) i))
         (loop (fx+ i 1)))))
 
-  (define (lower distance works?)
-    (unless (or (= distance 0) (works? 0))
-      (let halve ([low 0] [high distance])
-        (when (> (- high low) 1)
-          (let ([middle (quotient (+ low high) 2)])
-            (if (works? middle) (halve low middle) (halve middle high)))))))
+  (define most-items 32)
+
+  ;; Halving finds the least number that fails when every greater one does too. Items have no
+  ;; such order, so they are tried from the first, but not all of a long list.
+  (define (lower c works?)
+    (let* ([distance (choice-distance c)]
+           [one-by-one (min distance (if (choice-ordered? c) 1 most-items))])
+      (let next ([i 0])
+        (if (< i one-by-one)
+            (unless (works? i) (next (+ i 1)))
+            (let halve ([low (- one-by-one 1)] [high distance])
+              (when (> (- high low) 1)
+                (let ([middle (quotient (+ low high) 2)])
+                  (if (works? middle) (halve low middle) (halve middle high)))))))))
 
   (define (for-each-group s f)
     (let loop ([i 0])
@@ -87,7 +95,7 @@
           (when (< (choice-value c) (choice-simplest c))
             (try-value! s i (+ (choice-simplest c) (choice-distance c)))))
         (when (fx< i (size s))
-          (lower (distance-at s i) (lambda (distance) (try-at-distance! s i distance))))
+          (lower (choice-at s i) (lambda (distance) (try-at-distance! s i distance))))
         (when (fx< i (size s))
           (let* ([c (choice-at s i)] [distance (- (choice-distance c) 1)])
             (when (> distance 0)
@@ -115,7 +123,7 @@
           (let ([places (places-like i)])
             (unless (null? (cdr places))
               (let ([last (fold-left fxmax 0 places)])
-                (lower (distance-at s i)
+                (lower (choice-at s i)
                   (lambda (distance)
                     (and (fx< last (size s))
                          (let ([x (at-distance (choice-at s i) distance)])
@@ -128,7 +136,7 @@
            (let* ([a (choice-at s i)] [b (choice-at s j)]
                   [step (if (< (choice-value a) (choice-simplest a)) (- amount) amount)]
                   [y (- (choice-value b) (* direction step))])
-             (and (<= amount (choice-distance a))
+             (and (choice-ordered? a) (choice-ordered? b) (<= amount (choice-distance a))
                   (<= (choice-low b) y (choice-high b))
                   (try-values! s (list (cons i (- (choice-value a) step)) (cons j y)))))))
     (define (move-far! works?)
@@ -207,7 +215,7 @@
     (define (try-without! p values)
       (try! s (replace-range values (span-start p) (span-end p) '#())))
     (define (lower-one c) (at-distance c (max 0 (- (choice-distance c) 1))))
-    (define (numeric? c) (> (- (choice-high c) (choice-low c)) 1))
+    (define (numeric? c) (and (choice-ordered? c) (> (- (choice-high c) (choice-low c)) 1)))
     (define (adjust-one! p)
       (let next ([i 0])
         (and (fx< i (size s))

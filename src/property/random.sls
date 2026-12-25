@@ -1,6 +1,6 @@
 (library (property random)
   (export mix seeded-prng
-          sample-below sample-integer sample-count sample-weighted)
+          sample-below sample-integer sample-count sample-steps sample-weighted)
   (import (chezscheme))
 
   (define mask #xFFFFFFFFFFFFFFFF)
@@ -44,6 +44,13 @@
     (if (fx= 0 (sample-below prng 2))
         (sample-integer prng low high low)
         (fx+ low (sample-below prng (fx+ (fx- high low) 1)))))
+
+  ;; Many steps find faults of state in the fewest steps in all, and few keep a passing
+  ;; property fast.
+  (define (sample-steps prng most)
+    (if (fx= 0 (sample-below prng 4))
+        most
+        (sample-integer prng 0 most 0)))
 
   (define (sample-weighted prng weights total)
     (let loop ([x (sample-below prng total)] [i 0])

@@ -131,6 +131,44 @@
     (smallest (weighted (cons 1 (constant 'a)) (cons 5 (constant 'b)) (cons 9 (constant 'c)))
       (lambda (x) (eq? x 'a)))))
 
+(test "11: an item shrinks to the first that fails, whatever its place among those that do not"
+  (define letters (map (lambda (i) (integer->char (+ i 97))) (iota 17)))
+  (define (b-or-q? x) (memv x '(#\b #\q)))
+  (define (holds? x) (not (b-or-q? x)))
+  (check-equal? (ten #\b) (smallest (element-of letters) holds?))
+  (check-equal? (ten #\b) (smallest (apply one-of (map constant letters)) holds?))
+  (check-equal? (ten #\b)
+    (smallest (apply weighted (map (lambda (c) (cons 1 (constant c))) letters)) holds?))
+  (check-equal? (ten '(#\b #\b))
+    (smallest (list-of (element-of letters) 0 20) (lambda (x) (< (length (filter b-or-q? x)) 2)))))
+
+(test "11: the first 32 items of a long list are tried one by one, and the rest by halves"
+  (define runs 0)
+  (define (counted holds?) (lambda (x) (set! runs (+ runs 1)) (holds? x)))
+  (check-equal? (ten 31)
+    (smallest (element-of (iota 5000)) (lambda (x) (not (or (= x 31) (> x 4000))))))
+  (check-equal? (ten 700) (smallest (element-of (iota 5000)) (lambda (x) (< x 700))))
+  (parameterize ([property-cases 1000])
+    (report-of
+      (lambda ()
+        (check-property ([x (element-of (iota 5000))]) ((counted (lambda (x) (< x 700))) x)))))
+  (check-compare > 120 runs))
+
+(test "11: an item is not moved as a number is, which would take twice the runs"
+  (define runs 0)
+  (parameterize ([property-cases 100000])
+    (check-equal? '(47 48 49)
+      (list-sort <
+        (reported-value 'x
+          (report-of
+            (lambda ()
+              (check-property ([x (list-of (element-of (iota 50)) 0 40)])
+                (when (> runs 0) (set! runs (+ runs 1)))
+                (if (for-all (lambda (item) (memv item x)) '(47 48 49))
+                    (begin (set! runs (max runs 1)) #f)
+                    #t))))))))
+  (check-compare > 200 runs))
+
 (test "12: an alternative of weight 0 is never drawn, nor while shrinking"
   (define zero-drawn? #f)
   (define zero (lambda () (set! zero-drawn? #t) 0))

@@ -1,6 +1,6 @@
 (library (property generators)
   (export integer-in boolean char-in char string-of list-of
-          constant element-of one-of weighted mapped such-that)
+          constant element-of one-of weighted tuple mapped such-that)
   (import (chezscheme) (property random) (property choices) (property trials))
 
   (define (check-generator who g)
@@ -111,15 +111,18 @@
       (assertion-violationf 'element-of "~s is not a list or vector with elements" items))
     (let ([items (if (list? items) (list->vector items) (vector-copy items))])
       (lambda ()
-        (vector-ref items (choose-below (generating-trial 'element-of) (vector-length items))))))
+        (let ([count (vector-length items)])
+          (vector-ref items
+            (choose-item (generating-trial 'element-of) count (prng) (sample-below prng count)))))))
 
   (define (one-of generator . generators)
     (for-each (lambda (g) (check-generator 'one-of g)) (cons generator generators))
-    (let ([generators (list->vector (cons generator generators))])
+    (let* ([generators (list->vector (cons generator generators))]
+           [count (vector-length generators)])
       (lambda ()
         (let ([t (generating-trial 'one-of)])
           (with-span t 'alternative
-            ((vector-ref generators (choose-below t (vector-length generators)))))))))
+            ((vector-ref generators (choose-item t count (prng) (sample-below prng count)))))))))
 
   (define (weighted . pairs)
     (for-each
@@ -139,8 +142,16 @@
           (let ([t (generating-trial 'weighted)])
             (with-span t 'alternative
               ((vector-ref generators
-                 (choose t 0 (fx- (vector-length generators) 1) 0
+                 (choose-item t (vector-length generators)
                    (prng) (sample-weighted prng weights total))))))))))
+
+  (define (tuple . generators)
+    (for-each (lambda (g) (check-generator 'tuple g)) generators)
+    (lambda ()
+      (let loop ([generators generators] [items '()])
+        (if (null? generators)
+            (reverse items)
+            (loop (cdr generators) (cons ((car generators)) items))))))
 
   (define (mapped f g)
     (unless (procedure? f) (assertion-violationf 'mapped "~s is not a procedure" f))

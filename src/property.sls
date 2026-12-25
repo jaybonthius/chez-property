@@ -3,7 +3,7 @@
           draw assume after-case
 
           integer-in boolean char-in char string-of list-of
-          constant element-of one-of weighted mapped such-that
+          constant element-of one-of weighted tuple mapped such-that
 
           property-cases property-seed)
   (import (chezscheme) (test)

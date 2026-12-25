@@ -35,14 +35,14 @@ A passing property writes nothing. A property fails when its body raises, return
 | Form | What it does |
 |---|---|
 | `(check-property ([name generator] ...) body1 body2 ...)` | Runs the body for 100 cases, the simplest first. The names are drawn in order, and a generator may use the names before it. |
-| `(do-steps most clause1 clause2 ...)` | Runs up to `most` steps, each a clause chosen at random. It stops after a failed check. |
+| `(do-steps most clause1 clause2 ...)` | Runs up to `most` steps, each a clause chosen at random: all of them in a quarter of the cases, and few in most others. It stops after a failed check. |
 | `[(name [argument generator] ...) (where test) body1 body2 ...]` | A clause of `do-steps`. `(where test)` may be left out; the step is chosen only when `test` is true, and `test` cannot use the arguments. It is an error when no step is allowed. |
 | `[always body1 body2 ...]` | The last clause of `do-steps`, which may be left out. It runs before the first step and after each, and fails when it returns `#f`. |
 | `(draw generator)` | Draws a value, in a body or in a generator. |
 | `(assume test)` | Skips the case unless `test` is true. A property fails when it has skipped ten times its number of cases. |
 | `(after-case thunk)` | Calls `thunk` when the case has ended, the newest first. |
 
-A generator is a procedure of no arguments that calls `draw`.
+A generator is a procedure of no arguments that calls `draw`. Scheme may evaluate the arguments of a call in any order, so put several `draw`s in `let*`, or use `tuple`.
 
 | Generator | Draws |
 |---|---|
@@ -54,10 +54,13 @@ A generator is a procedure of no arguments that calls `draw`.
 | `(element-of items)` | an element of a list or vector |
 | `(one-of generator1 generator2 ...)` | from one of the generators |
 | `(weighted (cons weight generator) ...)` | from one of them, in proportion to the weights |
+| `(tuple generator ...)` | a list of one value from each generator, drawn in order; `(list (draw a) (draw b))` may draw `b` first |
 | `(mapped procedure generator)` | `procedure` of what `generator` draws |
 | `(such-that predicate generator)` | a value for which `predicate` is true; skips the case after 100 tries |
 
-Choices shrink towards the first alternative, so put the simplest there. Give a recursive generator a depth, and draw through `weighted` or `one-of` at the last depth too, or a branch cannot shrink into its place:
+`element-of`, `one-of` and `weighted` shrink to the first item that still fails, so put the simplest first. The first 32 are tried one by one. In a longer list the rest are tried by halves, so an earlier one that fails can be missed.
+
+Give a recursive generator a depth, and draw through `weighted` or `one-of` at the last depth too, or a branch cannot shrink into its place:
 
 ```scheme
 (define (tree depth)

@@ -1,17 +1,18 @@
 (library (property choices)
-  (export choice-value choice-low choice-high choice-simplest choice-distance
+  (export choice-value choice-low choice-high choice-simplest choice-ordered?
+          choice-distance
           span-kind span-start span-end span-parent
 
           source make-source source-prng source-thread source-stop source-stop-set!
           source-open? source-open?-set!
-          choose another? with-span
+          choose choose-item another? with-span
 
           tape-choices tape-spans source-tape)
   (import (chezscheme))
 
   (define-record-type choice
     (sealed #t)
-    (fields value low high simplest))
+    (fields value low high simplest ordered?))
 
   (define (choice-distance c) (abs (- (choice-value c) (choice-simplest c))))
 
@@ -39,18 +40,27 @@
           (max low (min high (vector-ref values i)))
           simplest)))
 
-  (define (record-choice! s x low high simplest)
+  (define (record-choice! s x low high simplest ordered?)
     (when (eqv? (source-count s) (source-limit s)) ((source-stop s) 'overrun))
     (when (source-recording? s)
-      (source-choices-set! s (cons (make-choice x low high simplest) (source-choices s))))
+      (source-choices-set! s (cons (make-choice x low high simplest ordered?) (source-choices s))))
     (source-count-set! s (fx+ (source-count s) 1)))
 
   (define-syntax choose
     (syntax-rules ()
       [(_ s low high simplest (prng) sampled)
+       (choose-as #t s low high simplest (prng) sampled)]))
+
+  (define-syntax choose-item
+    (syntax-rules ()
+      [(_ s count (prng) sampled) (choose-as #f s 0 (fx- count 1) 0 (prng) sampled)]))
+
+  (define-syntax choose-as
+    (syntax-rules ()
+      [(_ ordered? s low high simplest (prng) sampled)
        (let* ([prng (source-prng s)]
               [x (if prng sampled (replayed-choice s low high simplest))])
-         (record-choice! s x low high simplest)
+         (record-choice! s x low high simplest ordered?)
          x)]))
 
   ;; This is a choice even when the bounds leave none, so that every element's choices look

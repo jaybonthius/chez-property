@@ -58,6 +58,18 @@
                                     (map length (sample (list-of boolean 3 3) 50)))))
   (check-equal? '() (car (sample (list-of boolean 0 0) 5))))
 
+(test "27: a quarter of the cases run every step they may, and half run few"
+  (define counts '())
+  (parameterize ([property-cases 2000])
+    (check-property ()
+      (let ([count 0])
+        (do-steps 24 [(step) (set! count (+ count 1))])
+        (set! counts (cons count counts)))))
+  (check (within? 480 (how-many (lambda (n) (= n 24)) counts) 760))
+  (check (within? 900 (how-many (lambda (n) (<= n 6)) counts) 1300))
+  (check-compare <= 20 (how-many zero? counts))
+  (check-compare <= 100 (how-many (lambda (n) (< 6 n 24)) counts)))
+
 (test "28: independent draws do not repeat each other"
   (define big (integer-in 0 (expt 2 60)))
   (define pairs (sample (list-of big 2 2) 1000))
@@ -100,6 +112,15 @@
   (check (for-all odd? (sample (such-that odd? (integer-in 0 99)) 100)))
   (check (for-all string? (sample (string-of char 0 9) 100))))
 
+(test "tuple draws one value from each generator, in order"
+  (define order '())
+  (define (noted name) (lambda () (set! order (cons name order)) (draw (constant name))))
+  (check-equal? '((a b c)) (sample (tuple (noted 'a) (noted 'b) (noted 'c)) 1))
+  (check-equal? '(c b a) order)
+  (check-equal? '(()) (sample (tuple) 1))
+  (check (for-all (lambda (x) (and (boolean? (car x)) (<= 3 (cadr x) 9) (null? (cddr x))))
+           (sample (tuple boolean (integer-in 3 9)) 100))))
+
 (test "changing the list given to element-of does not change what it draws"
   (define items (vector 1 2 3))
   (define generator (element-of items))
@@ -119,4 +140,4 @@
       (weighted) (weighted (cons 0 ok)) (weighted (cons -1 ok)) (weighted (cons 1 5))
       (weighted (cons 1.5 ok)) (weighted ok)
       (mapped 1 ok) (mapped list 1)
-      (such-that 1 ok) (such-that odd? 1))))
+      (such-that 1 ok) (such-that odd? 1) (tuple ok 1))))

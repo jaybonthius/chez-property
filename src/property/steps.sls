@@ -24,7 +24,7 @@
       (assertion-violationf 'do-steps "~s is not a number of steps" most))
     (let* ([t (running-trial 'do-steps)]
            [prng (source-prng t)]
-           [n (and prng (sample-count prng 0 most))])
+           [n (and prng (sample-steps prng most))])
       (let loop ([i 0])
         (always)
         (when (with-span t 'element
