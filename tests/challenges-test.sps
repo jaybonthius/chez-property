@@ -46,7 +46,7 @@
 
 (let ([small-list (such-that (lambda (xs) (< (int16 (sum xs)) 256))
                     (list-of (integer-in -32768 32767) 0 10))])
-  (challenge "bound5" 97
+  (challenge "bound5" seeds
     (list-of small-list 5 5)
     (lambda (p) (< (int16 (sum (map sum p))) 1280))
     (lambda (p) (and (member (remq '() p) '(((-1) (-32768)) ((-32768) (-1)))) #t))))
