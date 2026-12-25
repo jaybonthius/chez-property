@@ -4,8 +4,7 @@
 
 (define small (integer-in 0 1000))
 
-;; What check-property reports as the smallest x that breaks the rule, in runs of the
-;; whole search under several seeds.
+;; What check-property reports as the smallest x that breaks the rule, for ten seeds.
 (define-syntax smallest
   (syntax-rules ()
     [(_ generator rule)

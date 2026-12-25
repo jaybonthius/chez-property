@@ -63,9 +63,14 @@ tests/reports/failures.sps:76:3: FAIL in a wrong use of the library
   it drew no values
 tests/reports/failures.sps:77:22: ERROR in a wrong use of the library > case 1
   raised: Exception in draw: x is not a generator
-tests/reports/failures.sps:79:1: FAIL
+tests/reports/failures.sps:80:3: FAIL in a wrong use in a test inside a property
+  case 1 failed; CHECK_SEED=1 CHECK_CASE=1 runs it alone
+  it drew no values
+tests/reports/failures.sps:82:24: ERROR in a wrong use in a test inside a property > case 1 > inner
+  raised: Exception in draw: x is not a generator
+tests/reports/failures.sps:84:1: FAIL
   case 8 failed; CHECK_SEED=1 CHECK_CASE=8 runs it alone
   shortest of 7 runs:
     x = 5
-tests/reports/failures.sps:79:40: FAIL in case 8
+tests/reports/failures.sps:84:40: FAIL in case 8
   (< x 5) is false

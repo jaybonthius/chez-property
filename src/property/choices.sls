@@ -2,8 +2,8 @@
   (export choice-value choice-low choice-high choice-simplest choice-distance
           span-kind span-start span-end span-parent
 
-          source make-source source-prng source-stop source-stop-set! source-thread source-open?
-          source-open?-set! source-recording?
+          source make-source source-prng source-thread source-stop source-stop-set!
+          source-open? source-open?-set!
           choose another? with-span
 
           tape-choices tape-spans source-tape)

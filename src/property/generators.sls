@@ -66,9 +66,9 @@
 
   (define common-characters 97)
 
-  ;; Each has broken programs: a null, a carriage return, characters that end lines or
-  ;; join, a width of none or two, a case change that changes the length, a direction
-  ;; mark, a byte-order mark, and the ends of the planes.
+  ;; What programs mishandle: a null, a carriage return, characters that end lines or
+  ;; join, widths of none and two, case changes that change the length, a direction mark,
+  ;; a byte-order mark, and the ends of planes.
   (define awkward
     (string-append "\x0;\r\x1B;\x7F;\x85;\xA0;\x2028;\x301;\x200D;\x4E2D;\x1F600;"
       "\xDF;\x130;\x23A;\x202E;\xFEFF;\xFFFD;\xFFFF;\x10000;\x10FFFF;"))

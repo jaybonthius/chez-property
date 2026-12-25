@@ -76,4 +76,9 @@
   (check-property ()
     (check (= 1 (+ 1 (draw 'x))))))
 
+(test "a wrong use in a test inside a property"
+  (check-property ()
+    (test "inner"
+      (check (= 1 (+ 1 (draw 'x)))))))
+
 (check-property ([x (integer-in 0 9)]) (check (< x 5)))

@@ -3,7 +3,7 @@
           sample-below sample-integer sample-count sample-weighted)
   (import (chezscheme))
 
-  (define-syntax mask (identifier-syntax #xFFFFFFFFFFFFFFFF))
+  (define mask #xFFFFFFFFFFFFFFFF)
 
   (define (scramble x)
     (let* ([x (logand (* (logxor x (ash x -30)) #xBF58476D1CE4E5B9) mask)]
