@@ -11,9 +11,7 @@
 ;; The smallest vector for which fails? is true, the number of runs and what stopped them.
 (define (shrunk numbers high fails? most-runs most-candidates most-seconds)
   (define (attempt numbers size)
-    (if (> (vector-length numbers) size)
-        (values #f #f)
-        (values (fails? numbers) (tape-of numbers high))))
+    (and (<= (vector-length numbers) size) (fails? numbers) (tape-of numbers high)))
   (let-values ([(best runs stopped-by)
                 (shrink (tape-of numbers high) attempt most-runs most-candidates most-seconds)])
     (list (vector-map choice-value (tape-choices best)) runs stopped-by)))

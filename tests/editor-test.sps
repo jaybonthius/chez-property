@@ -90,26 +90,26 @@
   (fold-left (lambda (n step) (if (eq? (car step) 'insert) (+ n (string-length (caddr step))) n))
     0 steps))
 
+(define seeds 100)
 (define table? (equal? (command-line-arguments) '("table")))
 
-(define (check-share bug fewest least-steps least-text least-letters)
-  (let loop ([seed 1] [short 0] [shortest 0] [runs 0] [most 0])
-    (if (<= seed 100)
+(define (check-shortest bug fewest-steps fewest-letters)
+  (let loop ([seed 1] [shortest 0] [runs 0] [most 0])
+    (if (<= seed seeds)
         (let-values ([(steps n) (shortest-steps seed bug)])
-          (let ([short? (= (length steps) fewest)])
-            (loop (+ seed 1)
-              (if short? (+ short 1) short)
-              (if (and short? (= (count-letters steps) least-letters)) (+ shortest 1) shortest)
-              (+ runs n) (max most n))))
+          (loop (+ seed 1)
+            (if (and (= (length steps) fewest-steps) (= (count-letters steps) fewest-letters))
+                (+ shortest 1)
+                shortest)
+            (+ runs n) (max most n)))
         (begin
           (when table?
-            (printf "| editor, ~a | ~a steps: ~a, least text: ~a | ~a / ~a | ~,0f (~a) |\n"
-              bug fewest short shortest least-steps least-text (/ runs 100.0) most))
-          (check-compare <= least-steps short)
-          (check-compare <= least-text shortest)))))
+            (printf "| editor, ~a | ~a | | ~a (~a) | ~a steps, ~a letters |\n"
+              bug shortest (round (/ runs seeds)) most fewest-steps fewest-letters))
+          (check-equal? seeds shortest)))))
 
 (test "undoing a delete at the end of the text"
-  (check-share 'misplaces-at-end 3 68 53 2))
+  (check-shortest 'misplaces-at-end 3 2))
 
 (test "an insert that joins one made before an undo"
-  (check-share 'joins-after-undo 5 97 38 2))
+  (check-shortest 'joins-after-undo 5 2))

@@ -172,6 +172,16 @@
   (check (contains? report "with the outer one > case "))
   (check (contains? report "    y = ")))
 
+(test "a property inside a generator lists its own draws"
+  (define report
+    (report-of
+      (lambda ()
+        (check-property ([x (lambda ()
+                              (check-property ([y small]) (check (< y 5)))
+                              (draw small))])
+          #t))))
+  (check (find (lambda (line) (starts-with? "y = " line)) (reported-lines report))))
+
 (test "a property inside a property draws from its own case"
   (define outer '())
   (define (outer-cases nested?)
@@ -258,11 +268,13 @@
   (define cycle (list 1 2))
   (define shared (let loop ([i 60] [x '()]) (if (= i 0) x (loop (- i 1) (cons x x)))))
   (define-record-type broken)
+  (define-record-type point (fields x y))
   (set-cdr! (cdr cycle) cycle)
   (record-writer (record-type-descriptor broken) (lambda (x p write) (error 'broken "no")))
   (check-equal? "x = #0=(1 2 . #0#)" (line (constant cycle)))
   (check (starts-with? "x = (#0=(#1=(" (line (constant shared))))
   (check-equal? "x = a value that could not be written" (line (constant (make-broken))))
+  (check-equal? "x = #[point 1 (2)]" (line (constant (make-point 1 '(2)))))
   (check-equal? "x = (\"a\" \"a\")" (line (let ([s "a"]) (constant (list s s)))))
   (check-equal? "x = \"\\xE9;\\x202E;\"" (line (constant "\xE9;\x202E;")))
   (check-equal? "x = \"\xE9;\"" (line (constant "\xE9;"))))

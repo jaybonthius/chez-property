@@ -11,7 +11,7 @@ tests/reports/other-endings.sps:14:7: FAIL in a failure that does not repeat > c
     actual: 2
 tests/reports/other-endings.sps:17:3: FAIL in a property inside a property
   case 8 failed; CHECK_SEED=1 CHECK_CASE=8 runs it alone
-  shortest of 23 runs:
+  shortest of 20 runs:
     x = 500
 tests/reports/other-endings.sps:18:5: FAIL in a property inside a property > case 8
   case 17 failed
@@ -21,7 +21,7 @@ tests/reports/other-endings.sps:19:7: FAIL in a property inside a property > cas
   (< (+ x y) 1500) is false
 tests/reports/other-endings.sps:22:3: FAIL in a test inside a property
   case 2 failed; CHECK_SEED=1 CHECK_CASE=2 runs it alone
-  shortest of 13 runs:
+  shortest of 12 runs:
     x = 30
 tests/reports/other-endings.sps:24:7: FAIL in a test inside a property > case 2 > inner
   (< x 30) is false

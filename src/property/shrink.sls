@@ -8,7 +8,7 @@
         (+ (choice-simplest c) distance)))
 
   ;; A shrink can change how many choices there are, so each place is checked against
-  ;; the size again. A pass can look at many places between two candidates.
+  ;; the size again. A pass can look at many places without trying anything.
   (define (for-each-choice s f)
     (let loop ([i 0])
       (when (fx< i (size s))
@@ -27,11 +27,9 @@
   (define (lower distance works?)
     (unless (or (= distance 0) (works? 0))
       (let halve ([low 0] [high distance])
-        (if (<= (- high low) 1)
-            ;; Two less often works where one less does not: a value that must stay even.
-            (when (> high 2) (works? (- high 2)))
-            (let ([middle (quotient (+ low high) 2)])
-              (if (works? middle) (halve low middle) (halve middle high)))))))
+        (when (> (- high low) 1)
+          (let ([middle (quotient (+ low high) 2)])
+            (if (works? middle) (halve low middle) (halve middle high)))))))
 
   ;; f gets a procedure that returns the group as it is after the shrinks so far.
   (define (for-each-group s f)
@@ -112,32 +110,6 @@
                 (if (< (choice-value c) (choice-simplest c))
                     (+ (choice-simplest c) distance)
                     (- (choice-simplest c) distance)))))))))
-
-  ;; Lowering a length drops the last elements, and the one that matters may be among
-  ;; them. So cut as many choices elsewhere as the lower length leaves unread.
-  (define (lower-and-cut s)
-    (define (cut-window! values start width)
-      (let next ([at start])
-        (and (fx< at (vector-length values))
-             (let ([at (fxmin at (fx- (vector-length values) width))])
-               (or (try! s (replace-range values at (fx+ at width) '#()))
-                   (next (fx+ at width)))))))
-    (for-each-choice s
-      (lambda (i)
-        (let by ([amount (distance-at s i)])
-          (when (and (> amount 0) (fx< i (size s)))
-            (let ([distance (- (distance-at s i) amount)])
-              (if (< distance 0)
-                  (by (distance-at s i))
-                  (let ([values (values-now s)] [shrinks (search-shrinks s)])
-                    (vector-set! values i (at-distance (choice-at s i) distance))
-                    (let* ([made (try s values)]
-                           [unread (if made (fx- (vector-length values) made) 0)])
-                      (by
-                        (if (or (fx> (search-shrinks s) shrinks)
-                                (and (fx> unread 0) (cut-window! values (fx+ i 1) unread)))
-                            amount
-                            (quotient amount 2))))))))))))
 
   (define (lower-equal-values s)
     (define (places-like i)
@@ -315,7 +287,6 @@
       (lower-each s)
       ;; The rest try far more candidates, so they wait until the size has settled.
       (when (fx= (size s) size-before)
-        (lower-and-cut s)
         (lower-equal-values s)
         (move-pairs s)
         (sort-siblings s)

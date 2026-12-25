@@ -8,7 +8,6 @@
 (define table? (equal? (command-line-arguments) '("table")))
 
 (define (sum xs) (fold-left + 0 xs))
-(define (mean xs) (/ (sum xs) 1.0 (length xs)))
 
 (define (smallest-failure seed g holds?)
   (let ([runs 0] [failed? #f])
@@ -22,27 +21,23 @@
                             (and (holds? x) (begin (set! failed? failed-before?) #t)))))))])
       (values (reported-value 'x report) runs))))
 
-(define (challenge name least g holds? . smallest?s)
+(define (challenge name g holds? smallest?)
   (let* ([outcomes (map (lambda (i)
                           (let-values ([(x runs) (smallest-failure (+ i 1) g holds?)]) (cons x runs)))
                      (iota seeds))]
-         [counts (map (lambda (smallest?)
-                        (length (filter (lambda (o) (smallest? (car o))) outcomes)))
-                   smallest?s)])
+         [count (length (filter (lambda (o) (smallest? (car o))) outcomes))])
     (when table?
-      (let ([answers (make-hashtable equal-hash equal?)])
+      (let ([answers (make-hashtable equal-hash equal?)] [runs (map cdr outcomes)])
         (for-each (lambda (o) (hashtable-update! answers (car o) add1 0)) outcomes)
         (let ([usual (car (list-sort (lambda (a b) (> (cdr a) (cdr b)))
                             (vector->list (hashtable-cells answers))))])
-          (printf "| ~a | ~{~a~^ / ~} | ~{~a~^ / ~} | ~a | ~,0f (~a) | `~s` |\n" name counts least
-            (hashtable-size answers) (mean (map cdr outcomes)) (apply max (map cdr outcomes))
-            (car usual)))))
-    (test name
-      (for-each (lambda (count least) (check-compare <= least count)) counts least))))
+          (printf "| ~a | ~a | ~a | ~a (~a) | `~s` |\n" name count (hashtable-size answers)
+            (round (/ (sum runs) seeds)) (apply max runs) (car usual)))))
+    (test name (check-equal? seeds count))))
 
 (when table?
-  (printf "| Challenge | Smallest, of ~a | At least | Answers | Runs, mean (max) | Usual answer |\n" seeds)
-  (printf "|---|---|---|---|---|---|\n"))
+  (printf "| Challenge | Smallest, of ~a | Answers | Runs, mean (max) | Usual answer |\n" seeds)
+  (printf "|---|--:|--:|--:|---|\n"))
 
 (define (int16 n) (- (modulo (+ n 32768) 65536) 32768))
 (define (distinct xs) (fold-left (lambda (out x) (if (memv x out) out (cons x out))) '() xs))
@@ -52,19 +47,19 @@
 
 (let ([small-list (such-that (lambda (xs) (< (int16 (sum xs)) 256))
                     (list-of (integer-in -32768 32767) 0 10))])
-  (challenge "bound5" '(87)
+  (challenge "bound5"
     (list-of small-list 5 5)
     (lambda (p) (< (int16 (sum (map sum p))) 1280))
     (lambda (p) (and (member (remq '() p) '(((-1) (-32768)) ((-32768) (-1)))) #t))))
 
-(challenge "large union list" '(100)
+(challenge "large union list"
   (list-of (list-of int32 0 20) 0 20)
   (lambda (xss) (< (length (distinct (apply append xss))) 5))
   (lambda (xss)
     (and (= (length xss) 1)
          (or (same-members? (car xss) '(-2 -1 0 1 2)) (same-members? (car xss) '(0 1 2 3 4))))))
 
-(challenge "reverse" '(100)
+(challenge "reverse"
   (list-of int32 0 20)
   (lambda (xs) (equal? xs (reverse xs)))
   (lambda (xs) (member xs '((0 1) (1 0)))))
@@ -91,19 +86,19 @@
           (cond
             [(eq? (car e) '+) (+ a b)]
             [else (when (= b 0) (error 'evaluate "divided by 0")) (quotient a b)]))))
-  (challenge "calculator" '(100)
+  (challenge "calculator"
     (expression 5)
     (lambda (e) (assume (not (divides-by-zero-literal? e))) (evaluate e) #t)
     (lambda (e) (member e '((/ 0 (+ 0 0)) (/ 0 (/ 0 1)))))))
 
-(challenge "length list" '(100)
+(challenge "length list"
   (lambda () (let ([n (draw (integer-in 1 100))]) (draw (list-of (integer-in 0 1000) n n))))
   (lambda (xs) (< (apply max xs) 900))
   (lambda (xs) (equal? xs '(900))))
 
 (let ([pair (lambda () (let* ([a (draw positive-int32)] [b (draw positive-int32)]) (list a b)))])
   (define (difference name smallest bad?)
-    (challenge name '(100)
+    (challenge name
       pair
       (lambda (p) (or (< (car p) 10) (not (bad? (abs (- (car p) (cadr p)))))))
       (lambda (p) (equal? p smallest))))
@@ -136,14 +131,14 @@
          (loop (cons* (caddar stack) (cadar stack) (cdr stack)) (cons (caar stack) out))])))
   (define (wrongly-sorted h)
     (if (null? h) '() (cons (car h) (to-list (merge (cadr h) (caddr h))))))
-  (challenge "binary heap" '(89)
+  (challenge "binary heap"
     (heap 0 6)
     (lambda (h)
       (let ([values (list-sort <= (to-list h))] [sorted (wrongly-sorted h)])
         (and (equal? sorted (list-sort <= sorted)) (equal? sorted values))))
     (lambda (h) (let ([values (to-list h)]) (and (= (length values) 4) (= (sum values) 1))))))
 
-(challenge "coupling" '(94)
+(challenge "coupling"
   (list-of (integer-in 0 10) 0 20)
   (lambda (xs)
     (assume (for-all (lambda (x) (< x (length xs))) xs))
@@ -156,7 +151,7 @@
 (let ()
   (define (remove-first x xs)
     (if (eqv? (car xs) x) (cdr xs) (cons (car xs) (remove-first x (cdr xs)))))
-  (challenge "deletion" '(100)
+  (challenge "deletion"
     (lambda ()
       (let* ([xs (draw (list-of int32 0 20))] [i (draw (integer-in 0 10))]) (list xs i)))
     (lambda (p)
@@ -164,12 +159,12 @@
       (let ([x (list-ref (car p) (cadr p))]) (not (memv x (remove-first x (car p))))))
     (lambda (p) (equal? p '((0 0) 0)))))
 
-(challenge "distinct" '(100)
+(challenge "distinct"
   (list-of int32 0 20)
   (lambda (xs) (< (length (distinct xs)) 3))
   (lambda (xs) (or (same-members? xs '(0 1 -1)) (same-members? xs '(0 1 2)))))
 
-(challenge "nested lists" '(100)
+(challenge "nested lists"
   (list-of (list-of (constant 0) 0 20) 0 20)
   (lambda (xss) (<= (sum (map length xss)) 10))
   (lambda (xss) (equal? (map length xss) '(11))))

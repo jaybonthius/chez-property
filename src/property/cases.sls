@@ -26,7 +26,7 @@
     (fields key (mutable text)))
 
   (define (case-skipped? c) (eq? (case-outcome c) 'skipped))
-  (define (case-tape c) (and (not (eq? (case-outcome c) 'overrun)) (source-tape c)))
+  (define (case-tape c) (source-tape c))
 
   (define current-case (make-thread-parameter #f))
 
@@ -118,6 +118,7 @@
       (source-open?-set! c #f)
       (for-each run (case-cleanups c)))
     (with-mutex receive-mutex (case-ended?-set! c #t))
+    ;; The tape of a case stopped for too many choices is not all that the body asks for.
     (when (eq? (case-outcome c) 'overrun) (case-failure-set! c #f))
     c)
 

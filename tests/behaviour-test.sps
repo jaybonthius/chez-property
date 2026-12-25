@@ -96,6 +96,8 @@
 (test "8: a failure above a threshold shrinks to the threshold"
   (check-equal? (ten 777) (smallest (integer-in -100000 100000) (lambda (x) (< x 777))))
   (check-equal? (ten -778) (smallest (integer-in -100000 0) (lambda (x) (> x -778))))
+  (check-equal? (ten 100)
+    (smallest (integer-in 0 100000) (lambda (x) (or (odd? x) (< x 100)))))
   (check-equal? (ten (expt 10 25))
     (smallest (integer-in 0 (expt 10 30)) (lambda (x) (< x (expt 10 25))))))
 
@@ -160,13 +162,11 @@
          (smallest (list-of small 2 2) (lambda (x) (< (+ (car x) (cadr x)) 1000))))))
 
 (test "15: two equal values far apart shrink together"
-  (check-equal? (ten '("a" (0 0 0 0 0 0 0 0) "a"))
+  (check-equal? (ten '(11 (0 0 0 0 0 0 0 0) 11))
     (smallest
       (lambda ()
-        (let* ([word (string-of (char-in #\a #\d) 1 2)] [a (draw word)]
-               [xs (draw (list-of small 8 8))] [b (draw word)])
-          (list a xs b)))
-      (lambda (x) (not (string=? (car x) (caddr x)))))))
+        (let* ([a (draw small)] [xs (draw (list-of small 8 8))] [b (draw small)]) (list a xs b)))
+      (lambda (x) (not (and (= (car x) (caddr x)) (> (car x) 10)))))))
 
 (test "16: recursive data ends and shrinks to its simplest"
   (define (tree depth)
@@ -175,7 +175,10 @@
                       (cons (if (= depth 0) 0 3) (list-of (tree (- depth 1)) 0 4))))))
   (define (depth-of x) (if (pair? x) (+ 1 (apply max (map depth-of x))) 0))
   (check-equal? (ten 0) (smallest (tree 5) (lambda (x) #f)))
-  (check-equal? (ten '(((0)))) (smallest (tree 5) (lambda (x) (< (depth-of x) 3)))))
+  (check-equal? (ten '(((0)))) (smallest (tree 5) (lambda (x) (< (depth-of x) 3))))
+  (check-equal? (ten 77)
+    (smallest (tree 5)
+      (lambda (x) (let without-77? ([x x]) (if (list? x) (for-all without-77? x) (not (= x 77))))))))
 
 (define seeds (map add1 (iota 20)))
 (define (distinct xs)
@@ -215,6 +218,14 @@
 (test "19: a skipped candidate is not a failure"
   (check-equal? (ten 8)
     (smallest small (lambda (x) (assume (or (= x 0) (> x 7))) (= x 0)))))
+
+(test "19: a candidate that is stopped for drawing more than before is not a failure"
+  (check-equal? (ten 100)
+    (smallest small
+      (lambda (x)
+        (check (< x 5))
+        (draw (let ([n (if (< x 100) 50 0)]) (list-of small n n)))
+        #t))))
 
 (test "20: skipped cases do not count"
   (define ran 0)
@@ -320,16 +331,18 @@
   (check-equal? '(first second) order))
 
 (test "23: a raise in cleanup fails the case, and the other cleanups run"
+  (define cases 0)
   (define ran 0)
   (define report
     (report-of
       (lambda ()
         (check-property ([x small])
+          (set! cases (+ cases 1))
           (after-case (lambda () (set! ran (+ ran 1))))
           (after-case (lambda () (when (> x 9) (error 'clean "left over"))))))))
   (check-equal? 10 (reported-value 'x report))
   (check (contains? report "Exception in clean: left over"))
-  (check (> ran 1)))
+  (check-equal? cases ran))
 
 (test "the first failure counts, and the body goes on after it"
   (define reached? #f)

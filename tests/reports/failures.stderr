@@ -1,6 +1,6 @@
 tests/reports/failures.sps:22:3: FAIL in undo gives back each earlier text
   case 2 failed; CHECK_SEED=1 CHECK_CASE=2 runs it alone
-  shortest of 107 runs:
+  shortest of 105 runs:
     (insert 0 "aaa")
     (undo)
 tests/reports/failures.sps:32:17: FAIL in undo gives back each earlier text > case 2
@@ -10,7 +10,7 @@ tests/reports/failures.sps:32:17: FAIL in undo gives back each earlier text > ca
   difference: at index 0: expected end of string, actual #\a
 tests/reports/failures.sps:35:3: FAIL in a list with a value for each binding, and a draw in the body
   case 4 failed; CHECK_SEED=1 CHECK_CASE=4 runs it alone
-  shortest of 48 runs:
+  shortest of 46 runs:
     xs = (0 1)
     flag = #t
     draw 1 = 1
@@ -34,7 +34,7 @@ tests/reports/failures.sps:51:3: FAIL in a body that returns #f > case 2
   the body returned #f
 tests/reports/failures.sps:55:3: FAIL in always returns #f
   case 7 failed; CHECK_SEED=1 CHECK_CASE=7 runs it alone
-  shortest of 503 runs:
+  shortest of 488 runs:
     (add 3)
     (add 9)
     (add 9)
@@ -48,13 +48,13 @@ tests/reports/failures.sps:62:22: FAIL in nothing drawn > case 1
   (= 1 2) is false
 tests/reports/failures.sps:65:3: FAIL in cleanup
   case 8 failed; CHECK_SEED=1 CHECK_CASE=8 runs it alone
-  shortest of 7 runs:
+  shortest of 6 runs:
     x = 7
 tests/reports/failures.sps:66:42: ERROR in cleanup > case 8
   raised: Exception in clean: left open
 tests/reports/failures.sps:69:3: FAIL in a generator that raises in the arguments of a step
   case 2 failed; CHECK_SEED=1 CHECK_CASE=2 runs it alone
-  shortest of 16 runs:
+  shortest of 15 runs:
     (pick 3
 tests/reports/failures.sps:69:3: ERROR in a generator that raises in the arguments of a step > case 2
   raised: Exception in pick: none left

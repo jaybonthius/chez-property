@@ -1,12 +1,11 @@
 (library (property search)
   (export run-search search-shrinks check-time!
           choices spans groups size choice-at distance-at values-now simpler-span?
-          try try! try-values! subvector replace-range without)
+          try! try-values! subvector replace-range without)
   (import (chezscheme) (property choices))
 
   ;; attempt runs the property on a vector of values, given with the most choices it may
-  ;; make. It returns whether the same failure came and the tape of the choices made,
-  ;; which is #f when there were more.
+  ;; make, and returns the tape of the choices made when the same failure came, or else #f.
   (define-record-type search
     (sealed #t)
     (fields attempt most-runs most-candidates deadline stop seen
@@ -63,31 +62,25 @@
               (fx+/wraparound (fx*/wraparound h #x5851F42D4C957F3)
                 (let ([x (vector-ref values i)]) (if (fixnum? x) x (equal-hash x)))))))))
 
-  ;; Returns the number of choices the property made, or #f when it made too many.
   ;; Repeats count as candidates, since a pass that only repeats itself never ends.
-  (define (try s values)
+  (define (try! s values)
     (when (fx= (search-candidates s) (search-most-candidates s)) ((search-stop s) 'candidates))
     (search-candidates-set! s (fx+ (search-candidates s) 1))
     (check-time! s)
-    (let* ([hash (hash-values values)] [seen (hashtable-ref (search-seen s) hash 'new)])
-      (if (eq? seen 'new)
-          (begin
-            (when (fx= (search-runs s) (search-most-runs s)) ((search-stop s) 'runs))
-            (search-runs-set! s (fx+ (search-runs s) 1))
-            (let-values ([(same? tape) ((search-attempt s) values (size s))])
-              (let ([made (and tape (vector-length (tape-choices tape)))])
-                (hashtable-set! (search-seen s) hash made)
-                (when (and same? (simpler? (tape-choices tape) (choices s)))
-                  (search-best-set! s tape)
-                  (search-groups-set! s #f)
-                  (search-shrinks-set! s (fx+ (search-shrinks s) 1)))
-                made)))
-          seen)))
-
-  (define (try! s values)
-    (let ([shrinks (search-shrinks s)])
-      (try s values)
-      (fx> (search-shrinks s) shrinks)))
+    (let ([hash (hash-values values)])
+      (and (not (hashtable-contains? (search-seen s) hash))
+           (begin
+             (hashtable-set! (search-seen s) hash #t)
+             (when (fx= (search-runs s) (search-most-runs s)) ((search-stop s) 'runs))
+             (search-runs-set! s (fx+ (search-runs s) 1))
+             (let ([tape ((search-attempt s) values (size s))])
+               (and tape
+                    (simpler? (tape-choices tape) (choices s))
+                    (begin
+                      (search-best-set! s tape)
+                      (search-groups-set! s #f)
+                      (search-shrinks-set! s (fx+ (search-shrinks s) 1))
+                      #t)))))))
 
   (define (subvector v start end)
     (let ([out (make-vector (fx- end start))])
@@ -145,7 +138,7 @@
                 (set! s
                   (make-search attempt most-runs most-candidates deadline stop
                     (make-eqv-hashtable) first #f 0 0 0))
-                (hashtable-set! (search-seen s) (hash-values (values-now s)) (size s))
+                (hashtable-set! (search-seen s) (hash-values (values-now s)) #t)
                 (search! s)
                 #f))])
       (values (search-best s) (search-runs s) stopped-by))))

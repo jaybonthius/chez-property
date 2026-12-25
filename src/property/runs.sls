@@ -84,7 +84,7 @@
         (define drawn (case-tape second))
         (define (attempt values-tried limit)
           (let ([c (run 'shrink n values-tried limit void)])
-            (values (same-failure? (case-failure c) first) (case-tape c))))
+            (and (same-failure? (case-failure c) first) (case-tape c))))
         (let*-values ([(best runs stopped-by)
                        (shrink drawn attempt
                          most-shrinking-runs most-candidates most-shrinking-seconds)]
