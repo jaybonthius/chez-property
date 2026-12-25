@@ -2,13 +2,11 @@
 
 (include "tests/reported.ss")
 
-;; A tape of independent integers from 0 to high.
 (define (tape-of numbers high)
   (let ([s (make-source #f numbers #f #t)])
     (vector-for-each (lambda (x) (choose s 0 high 0 (g) #f)) numbers)
     (source-tape s)))
 
-;; The smallest vector for which fails? is true, the number of runs and what stopped them.
 (define (shrunk numbers high fails? most-runs most-candidates most-seconds)
   (define (attempt numbers size)
     (and (<= (vector-length numbers) size) (fails? numbers) (tape-of numbers high)))
@@ -26,8 +24,8 @@
 (define (always-long? values) (= (vector-length values) 300))
 
 (test "17: shrinking ends at its number of runs"
-  (let ([result (shrunk numbers 1000 (lambda (v) (and (always-long? v) (vector-member? 583 v))) 50 100000 100)])
-    (check-equal? 50 (cadr result))
+  (let ([result (shrunk numbers 1000 (lambda (v) (and (always-long? v) (vector-member? 583 v))) 20 100000 100)])
+    (check-equal? 20 (cadr result))
     (check-equal? 'runs (caddr result))))
 
 (test "17: shrinking ends at its number of candidates, repeats among them"
@@ -64,6 +62,16 @@
         (check-equal? '(777 777) (reported-value 'x report))))
     '(10000 100000))
   (check-compare >= 20 (seconds-since started)))
+
+(test "18: a long list of fixed length shrinks although it has more numbers than there are runs"
+  (check-equal? '(777)
+    (remv 1
+      (reported-value 'x
+        (report-of
+          (lambda ()
+            (parameterize ([property-cases 1000])
+              (check-property ([x (list-of (integer-in 1 900) 1500 1500)])
+                (check (not (memv 777 x)))))))))))
 
 (test "18: a very deep value shrinks"
   (define (nested-to depth)

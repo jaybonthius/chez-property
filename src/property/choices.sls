@@ -15,14 +15,13 @@
 
   (define (choice-distance c) (abs (- (choice-value c) (choice-simplest c))))
 
-  ;; The choices from start to end made one part of a value. Cutting or replacing whole
-  ;; spans is what keeps a shortened tape meaningful.
+  ;; An input is the flat vector of choices that made it, so that one shrinker serves every
+  ;; generator. A span marks the choices that made one part of the input, since a tape cut
+  ;; anywhere else gives each later choice to another part.
   (define-record-type span
     (sealed #t)
     (fields kind start parent (mutable end)))
 
-  ;; Where a case's choices come from: random numbers when it has a prng, or else the
-  ;; replayed values, and the simplest choice after the last of those.
   (define-record-type source
     (fields prng replayed limit recording? thread
             (mutable stop) (mutable open?)
@@ -46,21 +45,19 @@
       (source-choices-set! s (cons (make-choice x low high simplest) (source-choices s))))
     (source-count-set! s (fx+ (source-count s) 1)))
 
-  ;; sampled is evaluated only when the source is random, and sees its prng as g.
   (define-syntax choose
     (syntax-rules ()
-      [(_ s low high simplest (g) sampled)
-       (let* ([g (source-prng s)]
-              [x (if g sampled (replayed-choice s low high simplest))])
+      [(_ s low high simplest (prng) sampled)
+       (let* ([prng (source-prng s)]
+              [x (if prng sampled (replayed-choice s low high simplest))])
          (record-choice! s x low high simplest)
          x)]))
 
-  ;; Whether there is another element, after i of them, where a random source has decided
-  ;; on n. It is a choice even when the bounds leave none, so that every element's choices
-  ;; look alike and those of any one can be cut out.
+  ;; This is a choice even when the bounds leave none, so that every element's choices look
+  ;; alike and those of any one can be cut out.
   (define (another? s i low high n)
     (let ([least (if (fx< i low) 1 0)] [most (if (fx< i high) 1 0)])
-      (fx= 1 (choose s least most least (g) (if (fx< i n) most least)))))
+      (fx= 1 (choose s least most least (prng) (if (fx< i n) most least)))))
 
   (define (open-span! s kind)
     (let ([p (make-span kind (source-count s) (source-parent s) #f)])

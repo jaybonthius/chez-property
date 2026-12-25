@@ -7,7 +7,7 @@
 
           property-cases property-seed)
   (import (chezscheme) (test)
-          (property cases) (property generators) (property runs) (property steps))
+          (property trials) (property generators) (property runs) (property steps))
 
   (meta define (form-position x)
     (let ([a (syntax->annotation x)])
@@ -55,10 +55,10 @@
            (for-all identifier? #'(name argument ...))
            #'(make-step
                (lambda () test)
-               (lambda (c)
-                 (open-step c 'name)
+               (lambda (t)
+                 (open-step t 'name)
                  (let* ([argument (draw-argument generator)] ...)
-                   (close-step c)
+                   (close-step t)
                    (let () body1 body2 ...))))]
           [((name [argument generator] ...) body1 body2 ...)
            (for-all identifier? #'(name argument ...))

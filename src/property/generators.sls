@@ -1,7 +1,7 @@
 (library (property generators)
   (export integer-in boolean char-in char string-of list-of
           constant element-of one-of weighted mapped such-that)
-  (import (chezscheme) (property random) (property choices) (property cases))
+  (import (chezscheme) (property random) (property choices) (property trials))
 
   (define (check-generator who g)
     (unless (procedure? g) (assertion-violationf who "~s is not a generator" g)))
@@ -26,14 +26,14 @@
     (check-range 'integer-in low high)
     (let ([simplest (max low (min high 0))])
       (lambda ()
-        (choose (generating-case 'integer-in) low high simplest
-          (g) (sample-integer g low high simplest)))))
+        (choose (generating-trial 'integer-in) low high simplest
+          (prng) (sample-integer prng low high simplest)))))
 
-  (define (choose-below c n)
-    (choose c 0 (fx- n 1) 0 (g) (sample-below g n)))
+  (define (choose-below t n)
+    (choose t 0 (fx- n 1) 0 (prng) (sample-below prng n)))
 
   (define (boolean)
-    (fx= 1 (choose-below (generating-case 'boolean) 2)))
+    (fx= 1 (choose-below (generating-trial 'boolean) 2)))
 
   (define first-surrogate #xD800)
   (define surrogates #x800)
@@ -52,9 +52,8 @@
       (assertion-violationf 'char-in "~s is greater than ~s" low high))
     (let* ([first (character-index low)] [n (fx+ (fx- (character-index high) first) 1)])
       (lambda ()
-        (index->character (fx+ first (choose-below (generating-case 'char-in) n))))))
+        (index->character (fx+ first (choose-below (generating-trial 'char-in) n))))))
 
-  ;; ASCII from the simplest to read; the other characters follow in their own order.
   (define ascii
     (let ([plain (string-append
                    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
@@ -67,11 +66,12 @@
   (define common-characters 97)
 
   ;; What programs mishandle: a null, a carriage return, characters that end lines or
-  ;; join, widths of none and two, case changes that change the length, a direction mark,
-  ;; a byte-order mark, and the ends of planes.
+  ;; join, widths of none and two, case changes that change the length or do not come back,
+  ;; a direction mark, a byte-order mark, and the ends of planes.
   (define awkward
     (string-append "\x0;\r\x1B;\x7F;\x85;\xA0;\x2028;\x301;\x200D;\x4E2D;\x1F600;"
-      "\xDF;\x130;\x23A;\x202E;\xFEFF;\xFFFD;\xFFFF;\x10000;\x10FFFF;"))
+      "\xDF;\x130;\x23A;\x131;\xB5;\x17F;\x1C5;\x3C2;"
+      "\x202E;\xFEFF;\xFFFD;\xFFFF;\x10000;\x10FFFF;"))
 
   (define (plainness c)
     (if (char<? c #\x80)
@@ -79,25 +79,24 @@
         (character-index c)))
 
   (define (char)
-    (let ([i (choose (generating-case 'char) 0 (fx- all-characters 1) 0 (g)
-               (case (sample-below g 8)
-                 [(0) (plainness (string-ref awkward (sample-below g (string-length awkward))))]
-                 [(1) (sample-integer g 0 (fx- all-characters 1) 0)]
-                 [else (sample-below g common-characters)]))])
+    (let ([i (choose (generating-trial 'char) 0 (fx- all-characters 1) 0 (prng)
+               (case (sample-below prng 8)
+                 [(0) (plainness (string-ref awkward (sample-below prng (string-length awkward))))]
+                 [(1) (sample-integer prng 0 (fx- all-characters 1) 0)]
+                 [else (sample-below prng common-characters)]))])
       (if (fx< i 128) (string-ref ascii i) (index->character i))))
 
   (define (list-of g low high)
     (check-generator 'list-of g)
     (check-lengths 'list-of low high)
     (lambda ()
-      (let* ([c (generating-case 'list-of)]
-             [prng (source-prng c)]
+      (let* ([t (generating-trial 'list-of)]
+             [prng (source-prng t)]
              [n (and prng (sample-count prng low high))])
-        (with-span c 'list
-          (let loop ([i 0] [items '()])
-            (let ([longer (with-span c 'element
-                            (and (another? c i low high n) (cons (g) items)))])
-              (if longer (loop (fx+ i 1) longer) (reverse items))))))))
+        (let loop ([i 0] [items '()])
+          (let ([longer (with-span t 'element
+                          (and (another? t i low high n) (cons (g) items)))])
+            (if longer (loop (fx+ i 1) longer) (reverse items)))))))
 
   (define (string-of g low high)
     (check-generator 'string-of g)
@@ -112,15 +111,15 @@
       (assertion-violationf 'element-of "~s is not a list or vector with elements" items))
     (let ([items (if (list? items) (list->vector items) (vector-copy items))])
       (lambda ()
-        (vector-ref items (choose-below (generating-case 'element-of) (vector-length items))))))
+        (vector-ref items (choose-below (generating-trial 'element-of) (vector-length items))))))
 
   (define (one-of generator . generators)
     (for-each (lambda (g) (check-generator 'one-of g)) (cons generator generators))
     (let ([generators (list->vector (cons generator generators))])
       (lambda ()
-        (let ([c (generating-case 'one-of)])
-          (with-span c 'alternative
-            ((vector-ref generators (choose-below c (vector-length generators)))))))))
+        (let ([t (generating-trial 'one-of)])
+          (with-span t 'alternative
+            ((vector-ref generators (choose-below t (vector-length generators)))))))))
 
   (define (weighted . pairs)
     (for-each
@@ -137,11 +136,11 @@
              [generators (list->vector (map cdr pairs))]
              [total (apply + (map car pairs))])
         (lambda ()
-          (let ([c (generating-case 'weighted)])
-            (with-span c 'alternative
+          (let ([t (generating-trial 'weighted)])
+            (with-span t 'alternative
               ((vector-ref generators
-                 (choose c 0 (fx- (vector-length generators) 1) 0
-                   (g) (sample-weighted g weights total))))))))))
+                 (choose t 0 (fx- (vector-length generators) 1) 0
+                   (prng) (sample-weighted prng weights total))))))))))
 
   (define (mapped f g)
     (unless (procedure? f) (assertion-violationf 'mapped "~s is not a procedure" f))
@@ -155,8 +154,7 @@
       (assertion-violationf 'such-that "~s is not a procedure" good?))
     (check-generator 'such-that g)
     (lambda ()
-      (let ([c (generating-case 'such-that)])
-        (let loop ([tries most-tries])
-          (when (fx= tries 0) (assume #f))
-          (let ([kept (with-span c 'try (let ([x (g)]) (and (good? x) (list x))))])
-            (if kept (car kept) (loop (fx- tries 1)))))))))
+      (let loop ([tries most-tries])
+        (when (fx= tries 0) (assume #f))
+        (let ([x (g)])
+          (if (good? x) x (loop (fx- tries 1))))))))

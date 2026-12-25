@@ -1,7 +1,7 @@
 tests/reports/other-endings.sps:7:5: FAIL in too many cases skipped
   0 of 10 cases ran and 100 were skipped; CHECK_SEED=5 does so again
 tests/reports/other-endings.sps:12:5: FAIL in a failure that does not repeat
-  case 5 failed; CHECK_SEED=1 CHECK_CASE=5 runs it alone
+  case 5 failed at tests/reports/other-endings.sps:14:7; CHECK_SEED=1 CHECK_CASE=5 runs it alone
   the failure does not always repeat; a second run drew:
     x = 1
     y = 170
@@ -10,23 +10,23 @@ tests/reports/other-endings.sps:14:7: FAIL in a failure that does not repeat > c
   expected: 1
     actual: 2
 tests/reports/other-endings.sps:17:3: FAIL in a property inside a property
-  case 8 failed; CHECK_SEED=1 CHECK_CASE=8 runs it alone
+  case 8 failed at tests/reports/other-endings.sps:18:5; CHECK_SEED=1 CHECK_CASE=8 runs it alone
   shortest of 20 runs:
     x = 500
 tests/reports/other-endings.sps:18:5: FAIL in a property inside a property > case 8
-  case 17 failed
+  case 17 failed at tests/reports/other-endings.sps:19:7
   it drew:
     y = 1000
 tests/reports/other-endings.sps:19:7: FAIL in a property inside a property > case 8 > case 17
   (< (+ x y) 1500) is false
 tests/reports/other-endings.sps:22:3: FAIL in a test inside a property
-  case 2 failed; CHECK_SEED=1 CHECK_CASE=2 runs it alone
+  case 2 failed at tests/reports/other-endings.sps:24:7; CHECK_SEED=1 CHECK_CASE=2 runs it alone
   shortest of 12 runs:
     x = 30
 tests/reports/other-endings.sps:24:7: FAIL in a test inside a property > case 2 > inner
   (< x 30) is false
 tests/reports/other-endings.sps:27:3: FAIL in too many inner cases skipped
-  case 2 failed; CHECK_SEED=1 CHECK_CASE=2 runs it alone
+  case 2 failed at tests/reports/other-endings.sps:29:7; CHECK_SEED=1 CHECK_CASE=2 runs it alone
   shortest of 12 runs:
     x = 9
 tests/reports/other-endings.sps:29:7: FAIL in too many inner cases skipped > case 2

@@ -76,7 +76,18 @@
                      (hashtable-size seen)))
   (for-each (lambda (c) (check (memv c cs)))
     '(#\a #\Z #\0 #\space #\newline #\( #\" #\\ #\nul #\return #\x301 #\x1F600 #\x202E #\xFEFF #\x10FFFF))
-  (check-compare <= 3000 (how-many (lambda (c) (char<=? #\space c #\~)) cs)))
+  (check-compare <= 3000 (how-many (lambda (c) (char<=? #\space c #\~)) cs))
+  (check-compare <= 200 (how-many (lambda (c) (char>? c #\x3000)) cs)))
+
+(test "29: letters whose case does not come back appear in a run of 100 cases"
+  (define (comes-back? c) (char=? c (char-downcase (char-upcase c))))
+  (define (found? seed)
+    (parameterize ([property-seed seed])
+      (exists
+        (lambda (s)
+          (exists (lambda (c) (and (char-lower-case? c) (not (comes-back? c)))) (string->list s)))
+        (sample (string-of char 0 20) 100))))
+  (check-equal? 20 (how-many found? (map add1 (iota 20)))))
 
 (test "a character range is reached from end to end and no further"
   (define cs (sample (char-in #\a #\e) 1000))

@@ -8,14 +8,18 @@
   (let ([n (string-length prefix)])
     (and (>= (string-length line) n) (string=? prefix (substring line 0 n)))))
 
-;; The report of the failure in thunk, or #f when there is none.
+(define (contains? text part)
+  (let ([n (string-length part)])
+    (let loop ([i 0])
+      (and (<= (+ i n) (string-length text))
+           (or (string=? (substring text i (+ i n)) part) (loop (+ i 1)))))))
+
 (define (report-of thunk)
   (let ([report #f])
     (parameterize ([failure-receiver (lambda (position raised text) (set! report (text)) #t)])
       (thunk))
     report))
 
-;; The lines a report gives for what was drawn.
 (define (reported-lines report)
   (map (lambda (line) (substring line 4 (string-length line)))
        (filter (lambda (line)

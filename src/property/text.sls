@@ -6,9 +6,7 @@
 
   (define (failure? x) (or (not (condition? x)) (error? x) (violation? x)))
 
-  ;; The first characters that write-to writes, up to most, and how many there were.
-  ;; When whole? is #f, writing stops once there are more than most.
-  (define (written write-to most whole?)
+  (define (first-characters write-to most count-all?)
     (let ([kept (open-output-string)] [count 0])
       (call/cc
         (lambda (stop)
@@ -16,7 +14,7 @@
             (let ([room (max 0 (- most count))])
               (display (substring characters start (+ start (min n room))) kept))
             (set! count (+ count n))
-            (unless (or whole? (<= count most)) (stop (void)))
+            (unless (or count-all? (<= count most)) (stop (void)))
             n)
           (let ([p (make-custom-textual-output-port "value" write! #f #f #f)])
             (write-to p)
@@ -31,11 +29,11 @@
   ;; ends for a cycle; so a value is written plainly first, up to the most characters.
   (define (write-value x)
     (define (to-port p) (write x p))
-    (let-values ([(text count) (parameterize ([print-graph #f]) (written to-port most-characters #f))])
+    (let-values ([(text count) (parameterize ([print-graph #f]) (first-characters to-port most-characters #f))])
       (if (<= count most-characters)
           text
           (let-values ([(text count)
-                        (parameterize ([print-graph #t]) (written to-port most-characters #t))])
+                        (parameterize ([print-graph #t]) (first-characters to-port most-characters #t))])
             (if (<= count most-characters)
                 text
                 (format "~a... (~a characters)" text count))))))

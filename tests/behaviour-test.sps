@@ -4,7 +4,6 @@
 
 (define small (integer-in 0 1000))
 
-;; What check-property reports as the smallest x that breaks the rule, for ten seeds.
 (define-syntax smallest
   (syntax-rules ()
     [(_ generator rule)
@@ -20,12 +19,6 @@
     (parameterize ([property-seed seed] [property-cases cases])
       (check-property ([x small] [s (string-of char 0 5)]) (set! xs (cons (cons x s) xs))))
     (reverse xs)))
-
-(define (contains? text part)
-  (let ([n (string-length part)])
-    (let loop ([i 0])
-      (and (<= (+ i n) (string-length text))
-           (or (string=? (substring text i (+ i n)) part) (loop (+ i 1)))))))
 
 (test "1: a false property fails with a counterexample, and a true one is silent"
   (check-equal? #f (report-of (lambda () (check-property ([x small]) (check (>= x 0))))))
@@ -58,7 +51,12 @@
   (check-equal? 100 (property-cases))
   (check-equal? 1 (property-seed))
   (check-equal? 100 (length (cases-of (property-seed) (property-cases))))
-  (check-equal? '(0 . "") (car (cases-of 12345 1))))
+  (check-equal? '(0 . "") (car (cases-of 12345 1)))
+  (for-each
+    (lambda (range simplest)
+      (parameterize ([property-cases 1])
+        (check-property ([x (integer-in (car range) (cdr range))]) (check-equal? simplest x))))
+    '((-1000 . 1000) (-9 . -5) (5 . 9)) '(0 -5 5)))
 
 (test "5: a failure that does not repeat is said not to, and is not shrunk"
   (define runs 0)
@@ -81,6 +79,19 @@
             (set! failures (+ failures 1))
             (check (> failures 4)))))))
   (check (contains? report "the failure does not always repeat; a second run drew:")))
+
+(test "5: a second run that fails in another way is not a repeat"
+  (define runs 0)
+  (define report
+    (report-of
+      (lambda ()
+        (check-property ([x small])
+          (set! runs (+ runs 1))
+          (check (not (= runs 7)))
+          (check (not (= runs 8)))))))
+  (check (contains? report "the failure does not always repeat; a second run drew:"))
+  (check (contains? report "(not (= runs 7)) is false"))
+  (check-equal? 8 runs))
 
 (test "6: a raise is a failure, and its message is in the report"
   (define report
@@ -176,6 +187,21 @@
   (define (depth-of x) (if (pair? x) (+ 1 (apply max (map depth-of x))) 0))
   (check-equal? (ten 0) (smallest (tree 5) (lambda (x) #f)))
   (check-equal? (ten '(((0)))) (smallest (tree 5) (lambda (x) (< (depth-of x) 3))))
+  (let ()
+    (define (tree-of-pairs depth)
+      (if (= depth 0)
+          small
+          (one-of small
+            (lambda ()
+              (let* ([a (draw (tree-of-pairs (- depth 1)))] [b (draw (tree-of-pairs (- depth 1)))])
+                (cons a b))))))
+    (check-equal? (ten '(1 . 1))
+      (smallest (tree-of-pairs 6)
+        (lambda (x)
+          (let ([leaves (let loop ([x x] [out '()])
+                          (if (pair? x) (loop (car x) (loop (cdr x) out)) (cons x out)))])
+            (let distinct? ([xs (remv 0 leaves)])
+              (or (null? xs) (and (not (memv (car xs) (cdr xs))) (distinct? (cdr xs))))))))))
   (check-equal? (ten 77)
     (smallest (tree 5)
       (lambda (x) (let without-77? ([x x]) (if (list? x) (for-all without-77? x) (not (= x 77))))))))
@@ -214,6 +240,26 @@
     (distinct
       (smallest-by-seed
         (lambda (x) (when (>= x 7) (error 'f (format "~a is too large" x)) #f))))))
+
+(test "19: raises from one place are told apart by each part that does not hold the value"
+  (define (raise-one large small)
+    (lambda (x) (when (>= x 1) (raise (if (>= x 500) (large x) (small x))) #f)))
+  (define (condition-of make-type who)
+    (lambda (x)
+      (condition (make-type) (make-who-condition who) (make-message-condition "too large")
+        (make-irritants-condition (list x)))))
+  (define (formatted text)
+    (lambda (x)
+      (condition (make-error) (make-format-condition) (make-message-condition text)
+        (make-irritants-condition '()))))
+  (define (found large small) (distinct (smallest-by-seed (raise-one large small))))
+  (check-equal? '(1 500) (found (condition-of make-error 'f) (condition-of make-assertion-violation 'f)))
+  (check-equal? '(1 500) (found (condition-of make-error 'f) (condition-of make-error 'g)))
+  (check-equal? '(1 500) (found (formatted "too large") (formatted "too small")))
+  (check-equal? '(1 500) (found (lambda (x) 'large) (lambda (x) 'small)))
+  (check-equal? '(1) (found (condition-of make-error 'f) (condition-of make-error 'f)))
+  (check-equal? '(1)
+    (found (lambda (x) (format "~a is large" x)) (lambda (x) (format "~a is small" x)))))
 
 (test "19: a skipped candidate is not a failure"
   (check-equal? (ten 8)
@@ -275,6 +321,22 @@
   (check (contains?
            (report-of (lambda () (check-property () (do-steps 10 [(never) (where #f) (void)]))))
            "Exception in do-steps: no step is allowed")))
+
+(test "22: each allowed step runs as often as any other, whatever their places"
+  (define counts (make-eq-hashtable))
+  (define (count! name) (hashtable-update! counts name add1 0))
+  (parameterize ([property-cases 1000])
+    (check-property ()
+      (do-steps 20
+        [(never) (where #f) (void)]
+        [(first) (count! 'first)]
+        [(nor-this) (where #f) (void)]
+        [(second) (count! 'second)]
+        [(third) (count! 'third)])))
+  (let ([ran (vector->list (hashtable-values counts))])
+    (check-equal? 3 (length ran))
+    (check-compare <= 2000 (apply min ran))
+    (check-compare >= (* 1.2 (apply min ran)) (apply max ran))))
 
 (test "22: where is tested before the arguments are drawn"
   (check-property ()
@@ -343,6 +405,50 @@
   (check-equal? 10 (reported-value 'x report))
   (check (contains? report "Exception in clean: left over"))
   (check-equal? cases ran))
+
+(test "23: cleanup can not draw or skip"
+  (for-each
+    (lambda (cleanup)
+      (check (contains?
+               (report-of (lambda () (check-property ([x small]) (after-case cleanup))))
+               "no property is running a case")))
+    (list (lambda () (draw small)) (lambda () (assume #f)) (lambda () (after-case void)))))
+
+(test "a generator that has no end fails, with its case, and is not shrunk"
+  (define (tree) (draw (weighted (cons 1 small) (cons 2 (list-of tree 0 4)))))
+  (define runs 0)
+  (define report (report-of (lambda () (check-property ([x tree]) (set! runs (+ runs 1))))))
+  (define lines (text-lines report))
+  (check-equal? 2 (length lines))
+  (check (starts-with? "  case " (cadr lines)))
+  (check (contains? (cadr lines) " drew more than 1000000 values; CHECK_SEED=1 CHECK_CASE="))
+  (check-compare > 100 runs)
+  (check (contains?
+           (report-of (lambda () (check-property ([x small]) (check-property ([y tree]) #t))))
+           " drew more than 1000000 values\n")))
+
+(test "a check that failed before a draw without end is the failure"
+  (define report
+    (report-of
+      (lambda ()
+        (check-property ([x small])
+          (check (< x 10))
+          (when (>= x 10) (let loop () (draw boolean) (loop)))))))
+  (check (contains? report "(< x 10) is false")))
+
+(test "the heading has the place of the first failure"
+  (define report
+    (report-of (lambda () (check-property ([x small]) (check (not 'here)) (check #f)))))
+  (define (place line) (substring line 0 (- (string-length line) (string-length (memp-colon line)))))
+  (define (memp-colon line)
+    (let loop ([i 0] [colons 0])
+      (if (= colons 3)
+          (substring line (- i 1) (string-length line))
+          (loop (+ i 1) (if (char=? (string-ref line i) #\:) (+ colons 1) colons)))))
+  (define lines (text-lines report))
+  (check (contains? (cadr lines)
+           (format "case 1 failed at ~a; CHECK_SEED=1"
+             (place (find (lambda (line) (contains? line " > case 1")) lines))))))
 
 (test "the first failure counts, and the body goes on after it"
   (define reached? #f)

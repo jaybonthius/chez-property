@@ -1,5 +1,5 @@
 (library (property random)
-  (export mix seeded-generator
+  (export mix seeded-prng
           sample-below sample-integer sample-count sample-weighted)
   (import (chezscheme))
 
@@ -14,38 +14,38 @@
   (define (mix seed n)
     (scramble (logand (+ (scramble (logand (+ seed #x9E3779B97F4A7C15) mask)) n) mask)))
 
-  (define (seeded-generator seed)
-    (let ([g (make-pseudo-random-generator)])
-      (pseudo-random-generator-seed! g (logand seed #xFFFFFFFF))
-      g))
+  (define (seeded-prng seed)
+    (let ([prng (make-pseudo-random-generator)])
+      (pseudo-random-generator-seed! prng (logand seed #xFFFFFFFF))
+      prng))
 
-  (define (sample-below g n) (pseudo-random-generator-next! g n))
+  (define (sample-below prng n) (pseudo-random-generator-next! prng n))
 
   ;; Uniform values almost never collide or come near zero, so the number of bits is
   ;; uniform instead.
-  (define (sample-distance g most)
+  (define (sample-distance prng most)
     (if (eqv? most 0)
         0
-        (let ([x (sample-below g (ash 1 (sample-below g (+ (integer-length most) 1))))])
+        (let ([x (sample-below prng (ash 1 (sample-below prng (+ (integer-length most) 1))))])
           (if (> x most) (modulo x (+ most 1)) x))))
 
-  (define (sample-integer g low high simplest)
-    (case (sample-below g 16)
+  (define (sample-integer prng low high simplest)
+    (case (sample-below prng 16)
       [(0) low]
       [(1) high]
       [else
        (let ([below (- simplest low)] [above (- high simplest)])
-         (if (or (eqv? below 0) (and (not (eqv? above 0)) (fx= 0 (sample-below g 2))))
-             (+ simplest (sample-distance g above))
-             (- simplest (sample-distance g below))))]))
+         (if (or (eqv? below 0) (and (not (eqv? above 0)) (fx= 0 (sample-below prng 2))))
+             (+ simplest (sample-distance prng above))
+             (- simplest (sample-distance prng below))))]))
 
   ;; Half the counts favour few, and half are uniform, since some faults need many.
-  (define (sample-count g low high)
-    (if (fx= 0 (sample-below g 2))
-        (sample-integer g low high low)
-        (fx+ low (sample-below g (fx+ (fx- high low) 1)))))
+  (define (sample-count prng low high)
+    (if (fx= 0 (sample-below prng 2))
+        (sample-integer prng low high low)
+        (fx+ low (sample-below prng (fx+ (fx- high low) 1)))))
 
-  (define (sample-weighted g weights total)
-    (let loop ([x (sample-below g total)] [i 0])
+  (define (sample-weighted prng weights total)
+    (let loop ([x (sample-below prng total)] [i 0])
       (let ([weight (vector-ref weights i)])
         (if (< x weight) i (loop (- x weight) (fx+ i 1)))))))

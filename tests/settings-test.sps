@@ -20,7 +20,6 @@
 (define (failing-report)
   (report-of (lambda () (check-property ([x (list-of small 0 9)]) (< (length x) 7)))))
 
-;; The seed and the case in "case 5 failed; CHECK_SEED=1 CHECK_CASE=5 runs it alone".
 (define (replay-line report) (cadr (text-lines report)))
 (define (variable name line)
   (let ([n (string-length name)])
@@ -69,6 +68,24 @@
       (let ([seed (variable "CHECK_SEED" (replay-line (failing-report)))])
         (with-variables (["CHECK_SEED" seed])
           (check-equal? cases (cases-run)))))))
+
+(test "CHECK_SEED=random is another seed in each process"
+  (define program
+    (format "~s ~s"
+      '(import (chezscheme) (test) (property))
+      '(check-property () #f)))
+  (define (seed-of-a-process)
+    (let-values ([(to-stdin from-stdout from-stderr pid)
+                  (open-process-ports
+                    (format "CHECK_SEED=random ~a -q --libdirs '~a'" (getenv "SCHEME")
+                      (fold-left
+                        (lambda (out p) (string-append out (car p) "::" (cdr p) ":")) ""
+                        (library-directories)))
+                    'block (native-transcoder))])
+      (put-string to-stdin program)
+      (close-port to-stdin)
+      (variable "CHECK_SEED" (get-string-all from-stderr))))
+  (check (not (string=? (seed-of-a-process) (seed-of-a-process)))))
 
 (test "CHECK_CASE runs its case in every property, and says nothing when that passes"
   (with-variables (["CHECK_CASE" "57"])

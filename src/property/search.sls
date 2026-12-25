@@ -4,16 +4,13 @@
           try! try-values! subvector replace-range without)
   (import (chezscheme) (property choices))
 
-  ;; attempt runs the property on a vector of values, given with the most choices it may
-  ;; make, and returns the tape of the choices made when the same failure came, or else #f.
   (define-record-type search
     (sealed #t)
     (fields attempt most-runs most-candidates deadline stop seen
             (mutable best) (mutable groups)
             (mutable runs) (mutable candidates) (mutable shrinks)))
 
-  ;; Shorter is simpler, and then lower. As each step taken is simpler than the last,
-  ;; no search can go round in a circle.
+  ;; Each tape taken comes before the last in this order, so no search goes round in a circle.
   (define (compare-choices a b)
     (let ([da (choice-distance a)] [db (choice-distance b)])
       (cond
@@ -103,8 +100,6 @@
            (choices s) (span-start q) (span-end q))
          0))
 
-  ;; Spans of one kind that follow each other inside one parent, such as the elements of
-  ;; one list.
   (define (find-groups spans)
     (let ([by-parent (make-eq-hashtable)] [parents '()])
       (vector-for-each

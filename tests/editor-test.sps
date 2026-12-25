@@ -19,7 +19,6 @@
   (make-model (deleted (model-text m) start end) (cons (model-text m) (model-earlier m)) #f))
 (define (model-undo m) (make-model (car (model-earlier m)) (cdr (model-earlier m)) #f))
 
-;; The editor keeps its changes, the newest first.
 (define-record-type editor
   (fields bug (mutable text) (mutable changes) (mutable join?))
   (protocol (lambda (new) (lambda (bug) (new bug "" '() #f)))))

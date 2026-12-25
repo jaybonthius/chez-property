@@ -23,7 +23,7 @@ test: $(TESTS:%=run/%)
 
 $(TESTS:%=run/%): run/%: build
 	@err=$(OBJ)/$*.stderr; expected=$(*:.sps=.stderr); \
-	$(CAP) $(SCHEME) --libdirs '$(LIBDIRS)' --program ./$(OBJ)/$(*:.sps=.so) 2> $$err \
+	SCHEME='$(SCHEME)' $(CAP) $(SCHEME) --libdirs '$(LIBDIRS)' --program ./$(OBJ)/$(*:.sps=.so) 2> $$err \
 	  || { cat $$err >&2; echo "FAIL $*: exit status" >&2; exit 1; }; \
 	if [ ! -f $$expected ]; then expected=/dev/null; fi; \
 	diff -u $$expected $$err || { echo "FAIL $*" >&2; exit 1; }

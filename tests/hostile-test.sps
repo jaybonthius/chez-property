@@ -1,8 +1,14 @@
-(import (chezscheme) (test) (property))
+(import (chezscheme) (test) (property) (only (property trials) library-paths))
 
 (include "tests/reported.ss")
 
 (define small (integer-in 0 1000))
+
+(define (in-threads count thunk)
+  (let ([m (make-mutex)] [c (make-condition)] [left count])
+    (do ([i 0 (+ i 1)]) ((= i count))
+      (fork-thread (lambda () (thunk i) (with-mutex m (set! left (- left 1)) (condition-signal c)))))
+    (with-mutex m (let wait () (unless (= left 0) (condition-wait c m) (wait))))))
 
 (define (in-thread thunk)
   (let ([m (make-mutex)] [c (make-condition)] [done? #f] [result #f])
@@ -13,11 +19,11 @@
     (with-mutex m (let wait () (unless done? (condition-wait c m) (wait))))
     result))
 
-(define (contains? text part)
-  (let ([n (string-length part)])
-    (let loop ([i 0])
-      (and (<= (+ i n) (string-length text))
-           (or (string=? (substring text i (+ i n)) part) (loop (+ i 1)))))))
+(define (name-in line)
+  (let loop ([i 0])
+    (if (starts-with? " in " (substring line i (string-length line)))
+        (substring line (+ i 4) (string-length line))
+        (loop (+ i 1)))))
 
 (define (message-of x)
   (call-with-string-output-port (lambda (p) (display-condition x p))))
@@ -261,6 +267,49 @@
   (with-mutex m
     (let wait () (unless (= (length results) 8) (condition-wait c m) (wait))))
   (check-equal? alone (map (lambda (seed) (cdr (assv seed results))) seeds)))
+
+(test "reports from several threads each keep their parts together"
+  (define port (open-output-string))
+  (parameterize ([current-error-port port])
+    (in-threads 8
+      (lambda (i)
+        (test (format "thread ~a" i)
+          (check-property ([x (list-of small 0 20)]) (check (equal? x (reverse x))))))))
+  (let loop ([lines (text-lines (get-output-string port))] [heading #f] [reports 0])
+    (cond
+      [(null? lines) (check-equal? 8 reports)]
+      [(contains? (car lines) " > case ")
+       (check (starts-with? (string-append (name-in heading) " > ") (name-in (car lines))))
+       (loop (cdr lines) heading (+ reports 1))]
+      [(contains? (car lines) " > thread ") (loop (cdr lines) (car lines) reports)]
+      [else (loop (cdr lines) heading reports)])))
+
+(test "the heading reaches the port before the body goes on"
+  (define written "")
+  (define seen '())
+  (define port
+    (make-custom-textual-output-port "written"
+      (lambda (s start n) (set! written (string-append written (substring s start (+ start n)))) n)
+      #f #f #f))
+  (parameterize ([current-error-port port])
+    (check-property ([x small])
+      (check (< x 10))
+      (unless (< x 10) (set! seen (cons written seen)))))
+  (check (contains? (car (reverse seen)) "CHECK_CASE=")))
+
+(test "a failure whose report can not be written is still reported"
+  (define-record-type broken)
+  (record-writer (record-type-descriptor broken) (lambda (x p write) (error 'broken "no")))
+  (let ([report (report-of (lambda () (check-property ([x small]) (check-equal? x (make-broken)))))])
+    (check (contains? report "    x = 0\n"))
+    (check (contains? report "the failure's own report could not be written"))))
+
+(test "every file of the library is left out of a raise's place"
+  (check-equal?
+    (list-sort string<?
+      (cons "src/property.sls"
+        (map (lambda (name) (string-append "src/property/" name)) (directory-list "src/property"))))
+    (list-sort string<? library-paths)))
 
 (test "values that are hard to write are reported"
   (define (line generator)

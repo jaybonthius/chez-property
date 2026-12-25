@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: jaybonthius/chez-test
-          ref: 36845fa6a7ba7c88a74a0c2296119e23b530fc55
+          ref: d40d282049c7ec930f62fc32e32e902bae716e2d
           path: chez-test
       - uses: jaybonthius/setup-chez-scheme@v1
       - run: make deps build

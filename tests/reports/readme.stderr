@@ -1,6 +1,6 @@
 tests/reports/readme.sps:11:3: FAIL in sorting keeps every element
-  case 2 failed; CHECK_SEED=1 CHECK_CASE=2 runs it alone
-  shortest of 43 runs:
+  case 2 failed at tests/reports/readme.sps:12:5; CHECK_SEED=1 CHECK_CASE=2 runs it alone
+  shortest of 41 runs:
     xs = (0 0)
 tests/reports/readme.sps:12:5: FAIL in sorting keeps every element > case 2
   expression: (length (sort-list xs))
