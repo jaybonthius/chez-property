@@ -1,5 +1,5 @@
 (library (property search)
-  (export run-search search-shrinks check-time!
+  (export run-search search-shrinks
           choices spans groups size choice-at distance-at values-now simpler-span?
           try! try-values! subvector replace-range without)
   (import (chezscheme) (property choices))
@@ -45,9 +45,6 @@
 
   (define (now) (current-time 'time-monotonic))
 
-  (define (check-time! s)
-    (when (time>? (now) (search-deadline s)) ((search-stop s) 'seconds)))
-
   ;; Keeping the inputs themselves would take gigabytes for a large value. When two
   ;; inputs hash alike, one candidate is missed.
   (define (hash-values values)
@@ -63,7 +60,7 @@
   (define (try! s values)
     (when (fx= (search-candidates s) (search-most-candidates s)) ((search-stop s) 'candidates))
     (search-candidates-set! s (fx+ (search-candidates s) 1))
-    (check-time! s)
+    (when (time>? (now) (search-deadline s)) ((search-stop s) 'seconds))
     (let ([hash (hash-values values)])
       (and (not (hashtable-contains? (search-seen s) hash))
            (begin

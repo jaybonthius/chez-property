@@ -284,18 +284,18 @@
       [(contains? (car lines) " > thread ") (loop (cdr lines) (car lines) reports)]
       [else (loop (cdr lines) heading reports)])))
 
-(test "the heading reaches the port before the body goes on"
-  (define written "")
-  (define seen '())
+(test "the heading leaves the port's buffer before the body goes on"
+  (define path (format "build/heading-~a.txt" (get-process-id)))
   (define port
-    (make-custom-textual-output-port "written"
-      (lambda (s start n) (set! written (string-append written (substring s start (+ start n)))) n)
-      #f #f #f))
+    (open-file-output-port path (file-options no-fail) (buffer-mode block) (native-transcoder)))
+  (define seen #f)
   (parameterize ([current-error-port port])
     (check-property ([x small])
       (check (< x 10))
-      (unless (< x 10) (set! seen (cons written seen)))))
-  (check (contains? (car (reverse seen)) "CHECK_CASE=")))
+      (unless (or seen (< x 10)) (set! seen (call-with-input-file path get-string-all)))))
+  (close-port port)
+  (delete-file path)
+  (check (and (string? seen) (contains? seen "CHECK_CASE="))))
 
 (test "a failure whose report can not be written is still reported"
   (define-record-type broken)

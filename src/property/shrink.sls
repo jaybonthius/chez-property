@@ -8,18 +8,16 @@
         (+ (choice-simplest c) distance)))
 
   ;; A shrink can change how many choices there are, so each place is checked against
-  ;; the size again. A pass can look at many places without trying anything.
+  ;; the size again.
   (define (for-each-choice s f)
     (let loop ([i 0])
       (when (fx< i (size s))
-        (check-time! s)
         (f i)
         (loop (fx+ i 1)))))
 
   (define (for-each-span s f)
     (let loop ([i 0])
       (when (fx< i (vector-length (spans s)))
-        (check-time! s)
         (f i (vector-ref (spans s) i))
         (loop (fx+ i 1)))))
 
@@ -33,7 +31,6 @@
   (define (for-each-group s f)
     (let loop ([i 0])
       (when (fx< i (vector-length (groups s)))
-        (check-time! s)
         (f (lambda ()
              (let ([all (groups s)])
                (if (fx< i (vector-length all)) (vector-ref all i) '#()))))
